@@ -1,0 +1,127 @@
+<html>
+<head>
+    <title>CSCI-610: Final Exam - Destination Moon</title>
+    
+    <!-- PHONG VERTEX SHADER -->
+    <script id="phong-V" type="x-shader/x-vertex">
+        #version 300 es
+        in vec3 aVertexPosition;
+        in vec3 aVertexNormal;
+        in vec2 aVertexUV;
+
+        uniform mat4 uModelMatrix;
+        uniform mat4 uViewMatrix;
+        uniform mat4 uProjectionMatrix;
+        uniform mat3 uNormalMatrix; 
+
+        out vec3 vNormal;
+        out vec3 vPosition;
+        out vec2 vUV;
+
+        void main() {
+            vec4 posCamera = uViewMatrix * uModelMatrix * vec4(aVertexPosition, 1.0);
+            vPosition = posCamera.xyz;
+            vNormal = normalize(uNormalMatrix * aVertexNormal);
+            vUV = aVertexUV;
+            
+            // REQUIRED FOR STARS
+            gl_PointSize = 3.0; 
+            
+            gl_Position = uProjectionMatrix * posCamera;
+        }
+    </script>
+
+     <!-- PHONG FRAGMENT SHADER -->
+     <script id="phong-F" type="x-shader/x-fragment">
+         #version 300 es
+         precision mediump float;
+         
+         in vec3 vNormal;
+         in vec3 vPosition;
+         in vec2 vUV;
+
+         uniform vec3 uLightPos; 
+         uniform vec3 uAmbientLightColor;
+         uniform vec3 uDiffuseLightColor;
+         uniform vec3 uSpecularLightColor;
+
+         uniform vec3 uAmbientMatColor;
+         uniform vec3 uDiffuseMatColor;
+         uniform vec3 uSpecularMatColor;
+         uniform float uShininess;
+
+         uniform bool uUseTexture;
+         uniform sampler2D uSampler;
+
+         out vec4 fragColor;
+
+         void main(void) {
+             vec3 ambientColor = uAmbientMatColor;
+             vec3 diffuseColor = uDiffuseMatColor;
+             
+             if (uUseTexture) {
+                 vec4 texColor = texture(uSampler, vUV);
+                 ambientColor *= texColor.rgb;
+                 diffuseColor *= texColor.rgb;
+             }
+
+             vec3 N = normalize(vNormal);
+             vec3 L = normalize(uLightPos - vPosition);
+             vec3 V = normalize(-vPosition);
+             vec3 R = reflect(-L, N);
+
+             vec3 ambient = uAmbientLightColor * ambientColor;
+             float diff = max(dot(N, L), 0.0);
+             vec3 diffuse = uDiffuseLightColor * diffuseColor * diff;
+             float spec = 0.0;
+             if (diff > 0.0) {
+                 spec = pow(max(dot(R, V), 0.0), uShininess);
+             }
+             vec3 specular = uSpecularLightColor * uSpecularMatColor * spec;
+
+             fragColor = vec4(ambient + diffuse + specular, 1.0);
+         }
+     </script>
+     
+     <!-- Libraries -->
+     <script type="text/javascript" src="gl-matrix-min.js"></script>
+     <script type="text/javascript" src="./cgIShape.js"></script>
+     
+     <!-- Shapes -->
+     <script type="text/javascript" src="./myShapes.js"></script>
+     
+     <!-- Main Logic -->
+     <script type="text/javascript" src="./finalMain.js"></script>
+     
+     <!-- Events -->
+     <script type="text/javascript" src="./event.js"></script>
+    
+    <!-- TEXTURE: Ensure file name matches exactly -->
+     <img id="world-texture" src="Moon_texture.jpg" style="display: none;"> </img>
+
+  <script type="text/javascript">
+    window.onload = init;
+  </script>
+</head>
+
+<body>
+  <h1>CSCI-610: Final Exam - Destination Moon</h1>
+  <table>
+      <tr>
+          <td><canvas id="webgl-canvas" width="800" height="600">
+            Your browser does not support the HTML5 canvas element.
+          </canvas></td>
+          <td>
+              <h3>Controls</h3>
+              <table border="1">
+              <tbody>
+              <tr><td>W / S</td><td>Zoom In / Out</td></tr>
+              <tr><td>A / D</td><td>Rotate Camera</td></tr>
+              <tr><td>L</td><td>Move Light</td></tr>
+              </tbody>
+              </table>
+          </td>
+      </tr>
+  </table>
+</body>
+</html>
